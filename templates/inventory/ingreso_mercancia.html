@@ -1,0 +1,642 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .recepcion-header {
+        background: linear-gradient(135deg, #1C1917 0%, #292524 100%);
+        border-radius: 20px;
+        padding: 2rem 2.5rem;
+        color: #FFFFFF;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(197, 160, 89, 0.35);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+        margin-bottom: 2rem;
+    }
+    .recepcion-header::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #A8833B 0%, #DFBA73 35%, #FFFFFF 50%, #DFBA73 65%, #C5A059 100%);
+    }
+    .search-box-card {
+        background: #FFFFFF;
+        border-radius: 18px;
+        border: 1.5px solid var(--tekfix-border);
+        box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    .search-input-lg {
+        font-size: 1.15rem;
+        padding: 0.9rem 1.2rem;
+        border-radius: 14px;
+        border: 2px solid rgba(197, 160, 89, 0.35);
+        transition: all 0.25s ease;
+    }
+    .search-input-lg:focus {
+        border-color: var(--tekfix-primary);
+        box-shadow: 0 0 0 4px rgba(197, 160, 89, 0.15);
+        outline: none;
+    }
+    .resultados-dropdown {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        z-index: 1050;
+        background: #FFFFFF;
+        border-radius: 14px;
+        border: 1.5px solid var(--tekfix-border);
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+        max-height: 380px;
+        overflow-y: auto;
+        margin-top: 6px;
+    }
+    .item-resultado {
+        padding: 0.85rem 1.25rem;
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+        cursor: pointer;
+        transition: background 0.15s ease;
+    }
+    .item-resultado:hover {
+        background: rgba(197, 160, 89, 0.08);
+    }
+    .tabla-ingreso-card {
+        background: #FFFFFF;
+        border-radius: 20px;
+        border: 1.5px solid var(--tekfix-border);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+        overflow: hidden;
+    }
+    .cant-input {
+        width: 100px;
+        font-weight: 700;
+        font-size: 1.1rem;
+        text-align: center;
+        border: 2px solid #10B981 !important;
+        background-color: #ECFDF5;
+        border-radius: 10px;
+        padding: 0.4rem;
+    }
+    .cant-input:focus {
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25) !important;
+    }
+    .precio-input {
+        width: 110px;
+        font-size: 0.88rem;
+        border-radius: 8px;
+        border: 1px solid var(--tekfix-border);
+        padding: 0.35rem 0.5rem;
+        text-align: right;
+    }
+</style>
+
+<div class="container-fluid px-3 px-md-4 py-2">
+
+    <!-- Encabezado Principal -->
+    <div class="recepcion-header">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <span class="text-uppercase" style="letter-spacing: 0.15em; color: var(--tekfix-primary); font-size: 0.78rem; font-weight: 700;">
+                    Logística & Reabastecimiento
+                </span>
+                <h2 class="fw-bolder m-0 mt-1" style="font-family: var(--font-heading); font-size: 2rem;">
+                    Entrada de Mercancia
+                </h2>
+                <p class="text-white-50 m-0 mt-1 small">
+                    Busca productos por SKU o Nombre, escribe la cantidad que llego y ajusta los 3 precios si la factura cambio.
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="/inventory" class="btn btn-outline-light rounded-pill px-3 py-2 fw-bold" style="font-size: 0.85rem;">
+                    <i class="fa-solid fa-boxes-stacked me-1"></i> Ver Accesorios
+                </a>
+                <a href="/inventory?tipo=juguetes" class="btn btn-outline-warning rounded-pill px-3 py-2 fw-bold" style="font-size: 0.85rem;">
+                    <i class="fa-solid fa-gamepad me-1"></i> Ver Juguetes
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buscador de Producto -->
+    <div class="search-box-card">
+        <label class="form-label fw-bold text-tekfix-main mb-2" style="font-size: 0.88rem;">
+            <i class="fa-solid fa-barcode text-tekfix-primary me-2"></i> ESCANEAR CODIGO O BUSCAR POR NOMBRE / SKU
+        </label>
+        <div class="position-relative">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0" style="border-radius: 14px 0 0 14px; border: 2px solid rgba(197, 160, 89, 0.35); border-right: none;">
+                    <i class="fa-solid fa-magnifying-glass text-tekfix-primary fs-5"></i>
+                </span>
+                <input type="text" id="inputBusqueda" class="form-control search-input-lg border-start-0" 
+                       placeholder="Escribe el nombre del producto o pasa el lector de barras..." 
+                       autocomplete="off" autofocus style="border-radius: 0 14px 14px 0;">
+            </div>
+
+            <!-- Lista Flotante de Resultados -->
+            <div id="dropdownResultados" class="resultados-dropdown d-none"></div>
+        </div>
+        <div class="form-text text-muted mt-2 small">
+            <i class="fa-solid fa-circle-info text-tekfix-primary me-1"></i> Puedes buscar tanto accesorios de tecnologia como juguetes de la nueva seccion.
+        </div>
+    </div>
+
+    <!-- Tabla de Productos a Ingresar -->
+    <div class="tabla-ingreso-card mb-4">
+        <div class="p-4 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h5 class="fw-bold text-tekfix-main mb-0" style="font-family: var(--font-heading);">
+                    Lista de Mercancia Recibida
+                </h5>
+                <small class="text-muted">Escribe la cantidad que llego y ajusta los precios si la nueva factura del proveedor cambio</small>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge bg-light text-dark border px-3 py-2 rounded-pill fs-6">
+                    Total items: <strong id="contadorItems" class="text-tekfix-main">0</strong>
+                </span>
+                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-2 rounded-pill fs-6">
+                    Total Unidades: <strong id="contadorUnidades">0</strong>
+                </span>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="tablaIngreso">
+                <thead style="background: #FAF8F5; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--tekfix-text-sec);">
+                    <tr>
+                        <th class="ps-4 py-3">Producto / Referencia</th>
+                        <th class="py-3">Modulo</th>
+                        <th class="py-3 text-center">Stock Actual</th>
+                        <th class="py-3 text-center" style="width: 120px;">Llegaron</th>
+                        <th class="py-3 text-center">Nuevo Stock</th>
+                        <th class="py-3 text-center" style="width: 140px;">Costo Compra</th>
+                        <th class="py-3 text-center" style="width: 140px;">Precio Minimo</th>
+                        <th class="py-3 text-center" style="width: 140px;">Precio Sugerido</th>
+                        <th class="pe-4 py-3 text-end">Quitar</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyIngreso">
+                    <tr id="filaVacia">
+                        <td colspan="9" class="text-center py-5 text-muted">
+                            <i class="fa-solid fa-truck-ramp-box fs-1 mb-2 text-tekfix-primary opacity-50"></i>
+                            <div class="fw-bold">Aun no has agregado ningun producto a esta recepcion.</div>
+                            <small>Utiliza el buscador superior para seleccionar los productos que llegaron en el pedido.</small>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Footer con Accion Principal -->
+        <div class="p-4 bg-light border-top d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <button type="button" class="btn btn-outline-danger rounded-pill px-4 fw-bold" onclick="limpiarLista()" id="btnLimpiar" disabled>
+                <i class="fa-solid fa-trash me-2"></i> Limpiar Todo
+            </button>
+            <button type="button" class="btn btn-success btn-lg rounded-pill px-5 fw-bold shadow-sm d-flex align-items-center gap-2" id="btnConfirmar" onclick="confirmarIngreso()" disabled style="background-color: #059669; border-color: #059669;">
+                <i class="fa-solid fa-circle-check fs-5"></i> CONFIRMAR E INGRESAR AL INVENTARIO
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<!-- Modal de Exito Inteligente con Lista de Modificados: Habian, Ingresaron, Total Stock -->
+<div class="modal fade" id="modalExito" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+            <div class="modal-header border-0 bg-success text-white py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-circle-check fs-4"></i>
+                    <h5 class="modal-title fw-bold mb-0">Ingreso de Mercancia Exitoso</h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-muted mb-3" id="mensajeExitoModal"></p>
+
+                <div class="fw-bold text-tekfix-main mb-2">
+                    <i class="fa-solid fa-list-check text-tekfix-primary me-1"></i> Resumen de Productos Actualizados:
+                </div>
+                <div class="table-responsive border rounded-3 mb-4" style="max-height: 280px; overflow-y: auto;">
+                    <table class="table table-sm table-striped align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th class="ps-3 py-2">Producto</th>
+                                <th class="py-2">Modulo</th>
+                                <th class="py-2 text-center">Habian</th>
+                                <th class="py-2 text-center">Ingresaron</th>
+                                <th class="py-2 text-center">Total Stock</th>
+                                <th class="pe-3 py-2 text-end">Accion</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyResumenExito">
+                            <!-- Se llena dinamicamente -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-2 border-top">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-bold" data-bs-dismiss="modal">
+                        <i class="fa-solid fa-plus me-1"></i> Seguir Ingresando Mercancia
+                    </button>
+                    <div class="d-flex gap-2" id="contenedorBotonesInventario"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let listaIngreso = [];
+
+    const inputBusqueda = document.getElementById('inputBusqueda');
+    const dropdownResultados = document.getElementById('dropdownResultados');
+    const tbodyIngreso = document.getElementById('tbodyIngreso');
+    const contadorItems = document.getElementById('contadorItems');
+    const contadorUnidades = document.getElementById('contadorUnidades');
+    const btnConfirmar = document.getElementById('btnConfirmar');
+    const btnLimpiar = document.getElementById('btnLimpiar');
+
+    let debounceTimer = null;
+
+    inputBusqueda.addEventListener('input', function() {
+        const q = this.value.trim();
+        clearTimeout(debounceTimer);
+        if (q.length < 2) {
+            dropdownResultados.classList.add('d-none');
+            dropdownResultados.innerHTML = '';
+            return;
+        }
+
+        debounceTimer = setTimeout(() => {
+            fetch(`/inventory/api/buscar-para-ingreso?q=${encodeURIComponent(q)}`)
+                .then(res => res.json())
+                .then(data => renderDropdown(data))
+                .catch(err => console.error(err));
+        }, 200);
+    });
+
+    inputBusqueda.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const primerItem = dropdownResultados.querySelector('.item-resultado');
+            if (primerItem) {
+                primerItem.click();
+            }
+        }
+    });
+
+    document.addEventListener('click', function(e) {
+        if (!inputBusqueda.contains(e.target) && !dropdownResultados.contains(e.target)) {
+            dropdownResultados.classList.add('d-none');
+        }
+    });
+
+    function renderDropdown(productos) {
+        if (!productos || productos.length === 0) {
+            dropdownResultados.innerHTML = `
+                <div class="p-3 text-muted text-center small">
+                    <i class="fa-solid fa-box-open me-1"></i> No se encontro ningun producto con ese SKU o nombre.
+                </div>`;
+            dropdownResultados.classList.remove('d-none');
+            return;
+        }
+
+        let html = '';
+        productos.forEach(p => {
+            const badgeTipo = p.tipo_inventario === 'juguetes' 
+                ? '<span class="badge bg-warning text-dark me-1"><i class="fa-solid fa-gamepad"></i> Juguetes</span>'
+                : '<span class="badge bg-secondary me-1">Accesorios</span>';
+
+            if (p.tiene_variantes && p.variantes.length > 0) {
+                p.variantes.forEach(v => {
+                    const itemData = JSON.stringify({
+                        product_id: p.id,
+                        variant_id: v.id,
+                        sku: `${p.sku} (${v.nombre})`,
+                        nombre: `${p.nombre} - [${v.nombre}]`,
+                        tipo: p.tipo_inventario,
+                        stock_actual: v.stock,
+                        costo: v.precio_costo,
+                        minimo: v.precio_minimo,
+                        sugerido: v.precio_sugerido
+                    }).replace(/"/g, '&quot;');
+
+                    html += `
+                        <div class="item-resultado d-flex justify-content-between align-items-center" onclick="agregarALista(${itemData})">
+                            <div>
+                                <div class="fw-bold text-tekfix-main">${p.nombre} <span class="text-primary fw-semibold">(${v.nombre})</span></div>
+                                <div class="small text-muted font-monospace">${p.sku} ${badgeTipo}</div>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-light text-dark border">Stock: ${v.stock}</span>
+                            </div>
+                        </div>`;
+                });
+            } else {
+                const itemData = JSON.stringify({
+                    product_id: p.id,
+                    variant_id: null,
+                    sku: p.sku,
+                    nombre: p.nombre,
+                    tipo: p.tipo_inventario,
+                    stock_actual: p.cantidad_stock,
+                    costo: p.precio_costo,
+                    minimo: p.precio_minimo,
+                    sugerido: p.precio_sugerido
+                }).replace(/"/g, '&quot;');
+
+                html += `
+                    <div class="item-resultado d-flex justify-content-between align-items-center" onclick="agregarALista(${itemData})">
+                        <div>
+                            <div class="fw-bold text-tekfix-main">${p.nombre}</div>
+                            <div class="small text-muted font-monospace">${p.sku} ${badgeTipo}</div>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-light text-dark border">Stock: ${p.cantidad_stock}</span>
+                        </div>
+                    </div>`;
+            }
+        });
+
+        dropdownResultados.innerHTML = html;
+        dropdownResultados.classList.remove('d-none');
+    }
+
+    function agregarALista(item) {
+        const key = `${item.product_id}_${item.variant_id || 0}`;
+        const existente = listaIngreso.find(i => i.key === key);
+
+        if (existente) {
+            const inputExistente = document.getElementById(`cant_${key}`);
+            if (inputExistente) {
+                inputExistente.focus();
+                inputExistente.select();
+            }
+        } else {
+            listaIngreso.unshift({
+                key: key,
+                product_id: item.product_id,
+                variant_id: item.variant_id,
+                sku: item.sku,
+                nombre: item.nombre,
+                tipo: item.tipo,
+                stock_actual: item.stock_actual,
+                cantidad: 1,
+                costo: item.costo,
+                minimo: item.minimo,
+                sugerido: item.sugerido
+            });
+            renderTabla();
+            setTimeout(() => {
+                const nuevoInput = document.getElementById(`cant_${key}`);
+                if (nuevoInput) {
+                    nuevoInput.focus();
+                    nuevoInput.select();
+                }
+            }, 60);
+        }
+
+        inputBusqueda.value = '';
+        dropdownResultados.classList.add('d-none');
+    }
+
+    function actualizarCantidad(key, valor) {
+        const item = listaIngreso.find(i => i.key === key);
+        if (item) {
+            const num = parseInt(valor, 10);
+            item.cantidad = isNaN(num) || num < 0 ? 0 : num;
+            const tdRes = document.getElementById(`res_${key}`);
+            if (tdRes) {
+                tdRes.innerText = item.stock_actual + item.cantidad;
+            }
+            actualizarTotales();
+        }
+    }
+
+    function actualizarCampo(key, campo, valor) {
+        const item = listaIngreso.find(i => i.key === key);
+        if (item) {
+            item[campo] = valor;
+        }
+    }
+
+    function quitarItem(key) {
+        listaIngreso = listaIngreso.filter(i => i.key !== key);
+        renderTabla();
+    }
+
+    function limpiarLista() {
+        if (listaIngreso.length > 0 && confirm('¿Deseas vaciar toda la lista de recepcion?')) {
+            listaIngreso = [];
+            renderTabla();
+        }
+    }
+
+    function renderTabla() {
+        if (listaIngreso.length === 0) {
+            tbodyIngreso.innerHTML = `
+                <tr id="filaVacia">
+                    <td colspan="9" class="text-center py-5 text-muted">
+                        <i class="fa-solid fa-truck-ramp-box fs-1 mb-2 text-tekfix-primary opacity-50"></i>
+                        <div class="fw-bold">Aun no has agregado ningun producto a esta recepcion.</div>
+                        <small>Utiliza el buscador superior para seleccionar los productos que llegaron en el pedido.</small>
+                    </td>
+                </tr>`;
+            btnConfirmar.disabled = true;
+            btnLimpiar.disabled = true;
+            actualizarTotales();
+            return;
+        }
+
+        btnConfirmar.disabled = false;
+        btnLimpiar.disabled = false;
+
+        let html = '';
+        listaIngreso.forEach(item => {
+            const badgeTipo = item.tipo === 'juguetes'
+                ? '<span class="badge bg-warning text-dark"><i class="fa-solid fa-gamepad"></i> Juguetes</span>'
+                : '<span class="badge bg-secondary">Accesorios</span>';
+
+            const stockResultante = item.stock_actual + item.cantidad;
+
+            html += `
+                <tr>
+                    <td class="ps-4">
+                        <div class="fw-bold text-tekfix-main">${item.nombre}</div>
+                        <div class="small text-muted font-monospace">${item.sku}</div>
+                    </td>
+                    <td>${badgeTipo}</td>
+                    <td class="text-center fw-bold text-muted">${item.stock_actual}</td>
+                    <td class="text-center">
+                        <input type="number" id="cant_${item.key}" class="form-control cant-input mx-auto" 
+                               min="1" value="${item.cantidad}" 
+                               oninput="actualizarCantidad('${item.key}', this.value)">
+                    </td>
+                    <td class="text-center fw-bolder text-success fs-5" id="res_${item.key}">
+                        ${stockResultante}
+                    </td>
+                    <td class="text-center">
+                        <div class="input-group input-group-sm mx-auto" style="max-width: 140px;">
+                            <span class="input-group-text">$</span>
+                            <input type="number" step="any" class="form-control precio-input" 
+                                   value="${item.costo || 0}" 
+                                   onchange="actualizarCampo('${item.key}', 'costo', this.value)" title="Costo unitario">
+                        </div>
+                    </td>
+                    <td class="text-center">
+                        <div class="input-group input-group-sm mx-auto" style="max-width: 140px;">
+                            <span class="input-group-text">$</span>
+                            <input type="number" step="any" class="form-control precio-input" 
+                                   value="${item.minimo || 0}" 
+                                   onchange="actualizarCampo('${item.key}', 'minimo', this.value)" title="Precio minimo">
+                        </div>
+                    </td>
+                    <td class="text-center">
+                        <div class="input-group input-group-sm mx-auto" style="max-width: 140px;">
+                            <span class="input-group-text">$</span>
+                            <input type="number" step="any" class="form-control precio-input" 
+                                   value="${item.sugerido || 0}" 
+                                   onchange="actualizarCampo('${item.key}', 'sugerido', this.value)" title="Precio sugerido">
+                        </div>
+                    </td>
+                    <td class="pe-4 text-end">
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-circle p-2" onclick="quitarItem('${item.key}')" title="Eliminar fila">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </td>
+                </tr>`;
+        });
+
+        tbodyIngreso.innerHTML = html;
+        actualizarTotales();
+    }
+
+    function actualizarTotales() {
+        const totalItems = listaIngreso.length;
+        const totalUds = listaIngreso.reduce((acc, curr) => acc + (parseInt(curr.cantidad, 10) || 0), 0);
+        contadorItems.innerText = totalItems;
+        contadorUnidades.innerText = totalUds;
+    }
+
+    function confirmarIngreso() {
+        const validos = listaIngreso.filter(i => (parseInt(i.cantidad, 10) || 0) > 0);
+        if (validos.length === 0) {
+            alert('Por favor ingresa al menos una cantidad valida mayor a 0.');
+            return;
+        }
+
+        // Guardamos copia de los items a enviar para asegurar el desglose
+        const snapshotItems = validos.map(item => ({
+            nombre: item.nombre,
+            sku: item.sku,
+            tipo: item.tipo,
+            stock_anterior: item.stock_actual,
+            cant_sumada: parseInt(item.cantidad, 10),
+            stock_final: item.stock_actual + parseInt(item.cantidad, 10)
+        }));
+
+        btnConfirmar.disabled = true;
+        btnConfirmar.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Procesando Ingreso...';
+
+        const payload = validos.map(i => ({
+            product_id: i.product_id,
+            variant_id: i.variant_id,
+            cantidad_ingresada: parseInt(i.cantidad, 10),
+            nuevo_costo: parseFloat(i.costo) || 0,
+            nuevo_minimo: parseFloat(i.minimo) || 0,
+            nuevo_sugerido: parseFloat(i.sugerido) || 0
+        }));
+
+        fetch('/inventory/api/confirmar-ingreso', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('mensajeExitoModal').innerText = data.message;
+                
+                // Priorizar data del backend o usar el snapshot local garantizado
+                const itemsParaMostrar = (data.items_actualizados && data.items_actualizados.length > 0)
+                    ? data.items_actualizados
+                    : snapshotItems;
+
+                const tbodyResumen = document.getElementById('tbodyResumenExito');
+                let resumenHtml = '';
+                const tiposModificados = new Set();
+
+                itemsParaMostrar.forEach(it => {
+                    tiposModificados.add(it.tipo);
+                    const badge = it.tipo === 'juguetes'
+                        ? '<span class="badge bg-warning text-dark"><i class="fa-solid fa-gamepad me-1"></i> Juguetes</span>'
+                        : '<span class="badge bg-secondary">Accesorios</span>';
+
+                    const skuLimpio = (it.sku || '').split(' ')[0];
+                    const rutaInventario = it.tipo === 'juguetes' 
+                        ? `/inventory?tipo=juguetes&q=${encodeURIComponent(skuLimpio)}` 
+                        : `/inventory?tipo=tienda&q=${encodeURIComponent(skuLimpio)}`;
+
+                    resumenHtml += `
+                        <tr>
+                            <td class="ps-3 py-2">
+                                <div class="fw-bold text-tekfix-main">${it.nombre}</div>
+                                <small class="text-muted font-monospace">${skuLimpio}</small>
+                            </td>
+                            <td class="py-2">${badge}</td>
+                            <td class="text-center fw-bold text-muted py-2">${it.stock_anterior !== undefined ? it.stock_anterior : '-'}</td>
+                            <td class="text-center text-success fw-bolder fs-6 py-2">+${it.cant_sumada}</td>
+                            <td class="text-center fw-bolder text-primary fs-6 py-2">${it.stock_final}</td>
+                            <td class="pe-3 text-end py-2">
+                                <a href="${rutaInventario}" class="btn btn-sm btn-outline-dark rounded-pill py-1 px-3 fw-bold" style="font-size: 0.78rem;">
+                                    Ver en Inventario <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i>
+                                </a>
+                            </td>
+                        </tr>`;
+                });
+                tbodyResumen.innerHTML = resumenHtml;
+
+                // Botones directos a cada inventario
+                const btnContainer = document.getElementById('contenedorBotonesInventario');
+                let btnsHtml = '';
+                if (tiposModificados.has('juguetes')) {
+                    btnsHtml += `
+                        <a href="/inventory?tipo=juguetes" class="btn btn-warning rounded-pill px-3 fw-bold text-dark">
+                            <i class="fa-solid fa-gamepad me-1"></i> Ir a Inventario Juguetes
+                        </a>`;
+                }
+                if (tiposModificados.has('tienda')) {
+                    btnsHtml += `
+                        <a href="/inventory" class="btn btn-dark rounded-pill px-3 fw-bold">
+                            <i class="fa-solid fa-boxes-stacked me-1"></i> Ir a Inventario Accesorios
+                        </a>`;
+                }
+                btnContainer.innerHTML = btnsHtml;
+
+                const modal = new bootstrap.Modal(document.getElementById('modalExito'));
+                modal.show();
+                listaIngreso = [];
+                renderTabla();
+            } else {
+                alert(data.error || 'Ocurrio un error al procesar el ingreso.');
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            alert('Error de conexion con el servidor.');
+        })
+        .finally(() => {
+            btnConfirmar.disabled = false;
+            btnConfirmar.innerHTML = '<i class="fa-solid fa-circle-check fs-5"></i> CONFIRMAR E INGRESAR AL INVENTARIO';
+        });
+    }
+</script>
+{% endblock %}

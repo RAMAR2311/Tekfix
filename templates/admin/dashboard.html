@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
 {% block content %}
 <!-- Cabecera Principal del Dashboard -->
@@ -264,32 +264,32 @@
         </div>
     </div>
 
-    <!-- 6. Abonos a Proveedores -->
+    <!-- 6. Entrada de Mercancia / Stock -->
     <div class="col-lg-4 col-md-6 col-12">
-        <div class="dash-card card-accent-dark h-100 p-4">
+        <div class="dash-card h-100 p-4" style="background: linear-gradient(150deg, #FFFFFF 0%, #F0FDF4 100%); border: 1.5px solid rgba(16, 185, 129, 0.4) !important;">
             <div>
                 <div class="dash-card-header">
                     <div class="d-flex align-items-center gap-2">
-                        <div class="dash-kpi-avatar avatar-abonos">
-                            <i class="fa-solid fa-truck"></i>
+                        <div class="dash-kpi-avatar" style="background: linear-gradient(135deg, #10B981, #059669); color: #fff;">
+                            <i class="fa-solid fa-truck-ramp-box"></i>
                         </div>
                         <span class="dash-sparkle-dot"><i class="fa-solid fa-star"></i></span>
                     </div>
-                    <span class="dash-badge-dark">{{ nombre_mes }} {{ anio_seleccionado }}</span>
+                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-1 fw-bold">Reabastecimiento</span>
                 </div>
-                <div class="dash-title">Abonos a Proveedores</div>
-                <div class="dash-value">${{ (abonos_proveedores_mes)|cop }}</div>
+                <div class="dash-title">Entrada de Mercancia</div>
+                <div class="dash-value" style="color: #059669;">Carga Rapida</div>
                 <div class="dash-subtitle">
-                    <i class="fa-solid fa-receipt me-1 text-tekfix-primary"></i> {{ abonos_proveedores_count }} abonos pagados a proveedores en el periodo
+                    <i class="fa-solid fa-barcode me-1 text-success"></i> Suma stock y actualiza precios al instante.
                 </div>
             </div>
             <div>
                 <div class="dash-divider-info d-flex justify-content-between">
-                    <span><i class="fa-solid fa-folder me-1"></i>Deuda pendiente:</span>
-                    <strong class="text-danger">${{ (deuda_proveedores)|cop }}</strong>
+                    <span><i class="fa-solid fa-boxes-stacked me-1"></i>Aplica para:</span>
+                    <strong class="text-dark">Accesorios y Juguetes</strong>
                 </div>
-                <a href="{{ url_for('providers_bp.index') }}" class="btn-dash-action-dark">
-                    <i class="fa-solid fa-folder-open"></i> Abrir Proveedores
+                <a href="/inventory/ingreso-mercancia" class="btn-dash-action-dark" style="background-color: #059669; border-color: #059669;">
+                    <i class="fa-solid fa-plus-circle me-1"></i> Ingresar Productos
                 </a>
             </div>
         </div>
@@ -339,15 +339,30 @@
     </div>
 
     <div class="row g-3">
-        <!-- Pérdidas / Mermas -->
-        <div class="col-lg-4 col-md-6 col-12">
+        <!-- Jugueteria (Tarjeta Operativa) -->
+        <div class="col-lg-3 col-md-6 col-12">
             <div class="dash-card h-100 p-3" style="border-radius: 16px;">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="small fw-bold text-muted">Pérdidas (Mermas)</span>
+                    <span class="small fw-bold text-muted">Jugueteria</span>
+                    <i class="fa-solid fa-gamepad text-warning fs-5"></i>
+                </div>
+                <div class="fs-4 fw-bolder text-tekfix-main mb-1">{{ juguetes_unidades }} <span class="fs-6 text-muted">unidades</span></div>
+                <div class="small text-muted mb-3">{{ juguetes_referencias }} referencias activas</div>
+                <a href="/inventory?tipo=juguetes" class="btn btn-sm btn-outline-dark rounded-pill fw-bold w-100 py-1" style="font-size: 0.8rem;">
+                    Ver Juguetes
+                </a>
+            </div>
+        </div>
+
+        <!-- Perdidas / Mermas -->
+        <div class="col-lg-3 col-md-6 col-12">
+            <div class="dash-card h-100 p-3" style="border-radius: 16px;">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small fw-bold text-muted">Perdidas (Mermas)</span>
                     <i class="fa-solid fa-heart-crack text-danger fs-5"></i>
                 </div>
                 <div class="fs-4 fw-bolder text-danger mb-1">${{ (total_perdidas)|cop }}</div>
-                <div class="small text-muted mb-3">{{ porcentaje_perdidas }}% sobre ingresos del mes</div>
+                <div class="small text-muted mb-3">{{ porcentaje_perdidas }}% sobre ingresos</div>
                 <a href="{{ url_for('admin_bp.perdidas') }}" class="btn btn-sm btn-outline-danger rounded-pill fw-bold w-100 py-1" style="font-size: 0.8rem;">
                     Ver Mermas
                 </a>
@@ -355,7 +370,7 @@
         </div>
 
         <!-- Chips SIM -->
-        <div class="col-lg-4 col-md-6 col-12">
+        <div class="col-lg-3 col-md-6 col-12">
             <div class="dash-card h-100 p-3" style="border-radius: 16px;">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <span class="small fw-bold text-muted">Chips SIM</span>
@@ -369,17 +384,17 @@
             </div>
         </div>
 
-        <!-- Garantías -->
-        <div class="col-lg-4 col-md-6 col-12">
+        <!-- Garantias -->
+        <div class="col-lg-3 col-md-6 col-12">
             <div class="dash-card h-100 p-3" style="border-radius: 16px;">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="small fw-bold text-muted">Garantías (Mes)</span>
+                    <span class="small fw-bold text-muted">Garantias (Mes)</span>
                     <i class="fa-solid fa-shield-halved text-tekfix-primary fs-5"></i>
                 </div>
                 <div class="fs-4 fw-bolder text-tekfix-main mb-1">{{ total_garantias_mes }} <span class="fs-6 text-muted">casos</span></div>
                 <div class="small text-muted mb-3">{{ garantias_pendientes }} casos pendientes</div>
                 <a href="{{ url_for('warranties_bp.index') }}" class="btn btn-sm btn-outline-dark rounded-pill fw-bold w-100 py-1" style="font-size: 0.8rem;">
-                    Ver Garantías
+                    Ver Garantias
                 </a>
             </div>
         </div>

@@ -294,7 +294,7 @@ def procesar_venta():
 @sales_bp.route('/api/producto/<path:sku>', methods=['GET'])
 @login_required
 def api_buscar_producto(sku):
-    producto = Product.query.filter_by(sku=sku, tipo_inventario='tienda', activo=True).first()
+    producto = Product.query.filter(Product.sku == sku, Product.tipo_inventario.in_(['tienda', 'juguetes']), Product.activo == True).first()
     
     if not producto:
         # Intentar buscar chip SIM disponible con este SKU (ICCID)
@@ -395,9 +395,7 @@ def api_search_productos():
     if variant_prod_ids:
         filter_conditions.append(Product.id.in_(variant_prod_ids))
 
-    productos = Product.query.options(joinedload(Product.variantes)).filter_by(
-        tipo_inventario='tienda', activo=True
-    ).filter(or_(*filter_conditions)).limit(80).all()
+    productos = Product.query.options(joinedload(Product.variantes)).filter(Product.tipo_inventario.in_(['tienda', 'juguetes']), Product.activo == True).filter(or_(*filter_conditions)).limit(80).all()
     
     results = []
     for p in productos:
@@ -811,7 +809,7 @@ def catalogo():
         productos = productos[:60]
     else:
         # Límite pasivo de 50 ítems para ahorrar memoria RAM de BD en carga inicial
-        productos = Product.query.filter_by(tipo_inventario='tienda', activo=True).limit(50).all()
+        productos = Product.query.filter(Product.tipo_inventario.in_(['tienda', 'juguetes']), Product.activo == True).limit(50).all()
         
     return render_template('sales/catalogo.html', productos=productos, q=query_str)
 

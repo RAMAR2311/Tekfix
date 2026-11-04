@@ -1,3 +1,12 @@
+﻿def obtener_tipo_inventario_activo():
+    tipo_param = request.args.get('tipo', '').strip().lower()
+    if tipo_param in ['juguetes', 'bodega', 'tienda']:
+        return tipo_param
+    # Si viene en el form (POST)
+    tipo_form = request.form.get('tipo_inventario', '').strip().lower()
+    if tipo_form in ['juguetes', 'bodega', 'tienda']:
+        return tipo_form
+    return 'bodega' if current_user.rol == 'bodega' else 'tienda'
 # pyright: reportCallIssue=false
 import os
 from werkzeug.utils import secure_filename
@@ -57,7 +66,7 @@ def limpiar_numero_float(val, default=0.0):
 def index():
     from models import Sale
     from sqlalchemy.sql import func as sql_func
-    tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'
+    tipo = obtener_tipo_inventario_activo()
     q = request.args.get('q', '').strip()
 
     # Límite de 2 días (48 horas) para productos agregados recientemente
@@ -122,7 +131,8 @@ def index():
         valor_sugerido=valor_sugerido,
         total_ventas=total_ventas,
         total_productos=len(todos),
-        total_stock_unidades=total_stock_unidades
+        total_stock_unidades=total_stock_unidades,
+        tipo_activo=tipo
     )
 
 @inventory_bp.route('/nuevo', methods=['GET', 'POST'])
@@ -160,7 +170,7 @@ def nuevo():
         precio_minimo = limpiar_numero_float(request.form.get('precio_minimo'), default=0.0)
         precio_sugerido = limpiar_numero_float(request.form.get('precio_sugerido'), default=0.0)
 
-        tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'
+        tipo = obtener_tipo_inventario_activo()
         nuevo_prod = Product(
             sku=sku,
             nombre=nombre,
@@ -201,7 +211,7 @@ def nuevo():
 @admin_or_bodega_required
 def editar_producto(id):
     producto = Product.query.get_or_404(id)
-    tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'
+    tipo = obtener_tipo_inventario_activo()
     if producto.tipo_inventario != tipo:
         abort(403)
     
@@ -265,7 +275,7 @@ def editar_producto(id):
 @login_required
 @admin_or_bodega_required
 def historial_ajustes():
-    tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'
+    tipo = obtener_tipo_inventario_activo()
     ajustes = StockAdjustment.query.join(Product).filter(Product.tipo_inventario == tipo).order_by(StockAdjustment.fecha_ajuste.desc()).all()
     return render_template('inventory/historial_ajustes.html', ajustes=ajustes)
 
@@ -274,7 +284,7 @@ def historial_ajustes():
 @admin_or_bodega_required
 def ver_producto(id):
     producto = Product.query.get_or_404(id)
-    tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'
+    tipo = obtener_tipo_inventario_activo()
     if producto.tipo_inventario != tipo:
         abort(403)
     ajustes = StockAdjustment.query.filter_by(product_id=id).order_by(StockAdjustment.fecha_ajuste.desc()).all()
@@ -285,7 +295,7 @@ def ver_producto(id):
 @admin_or_bodega_required
 def eliminar_producto(id):
     producto = Product.query.get_or_404(id)
-    tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'
+    tipo = obtener_tipo_inventario_activo()
     
     if producto.tipo_inventario != tipo:
         abort(403)
@@ -499,7 +509,7 @@ def importar_inventario():
             flash(f"El archivo rechazado. Faltan las siguientes columnas: {', '.join(missing)}", 'danger')
             return redirect(url_for('inventory_bp.index'))
             
-        tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'
+        tipo = obtener_tipo_inventario_activo()
         creados = 0
         actualizados = 0
         variantes_procesadas = 0
@@ -605,3 +615,175 @@ def importar_inventario():
         flash(f'Ocurrió un error leyendo las filas de tu archivo: {str(e)}', 'danger')
         
     return redirect(url_for('inventory_bp.index'))
+
+
+
+# â”€â”€â”€ MÃ“DULO: INGRESO RÃPIDO DE MERCANCÃA (REABASTECIMIENTO) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+@inventory_bp.route('/ingreso-mercancia', methods=['GET'])
+@login_required
+@admin_or_bodega_required
+def ingreso_mercancia():
+    """Pantalla visual para recepcionar e ingresar mercancÃ­a nueva."""
+    tipo = request.args.get('tipo', 'todos')
+    return render_template('inventory/ingreso_mercancia.html', tipo_filtro=tipo)
+
+
+@inventory_bp.route('/api/buscar-para-ingreso', methods=['GET'])
+@login_required
+@admin_or_bodega_required
+def api_buscar_para_ingreso():
+    """Endpoint JSON para buscar productos por SKU o Nombre para reabastecimiento."""
+    q = (request.args.get('q') or '').strip().lower()
+    if not q:
+        return jsonify([])
+
+    from sqlalchemy import or_
+    from models import ProductVariant
+
+    # Buscar en productos principales (tienda o juguetes)
+    query = Product.query.filter(
+        Product.activo == True,
+        or_(
+            Product.sku.ilike(f'%{q}%'),
+            Product.nombre.ilike(f'%{q}%')
+        )
+    ).limit(30)
+
+    productos = query.all()
+    resultados = []
+
+    for p in productos:
+        variantes = []
+        for v in p.variantes:
+            variantes.append({
+                'id': v.id,
+                'nombre': v.nombre_variante,
+                'stock': v.cantidad_stock,
+                'precio_costo': float(v.precio_costo or p.precio_costo or 0),
+                'precio_minimo': float(v.precio_minimo or p.precio_minimo or 0),
+                'precio_sugerido': float(v.precio_sugerido or p.precio_sugerido or 0)
+            })
+
+        resultados.append({
+            'id': p.id,
+            'sku': p.sku,
+            'nombre': p.nombre,
+            'tipo_inventario': p.tipo_inventario,
+            'cantidad_stock': p.cantidad_stock,
+            'total_stock': p.total_stock,
+            'precio_costo': float(p.precio_costo or 0),
+            'precio_minimo': float(p.precio_minimo or 0),
+            'precio_sugerido': float(p.precio_sugerido or 0),
+            'tiene_variantes': bool(variantes),
+            'variantes': variantes
+        })
+
+    return jsonify(resultados)
+
+
+@inventory_bp.route('/api/confirmar-ingreso', methods=['POST'])
+@login_required
+@admin_or_bodega_required
+def api_confirmar_ingreso():
+    """Procesa la lista de productos y cantidades ingresadas, actualizando stock y precios."""
+    data = request.get_json(silent=True) or []
+    if not data or not isinstance(data, list):
+        return jsonify({'error': 'No se enviaron productos para ingresar.'}), 400
+
+    from models import ProductVariant
+    procesados = 0
+    total_unidades = 0
+    items_actualizados = []
+
+    try:
+        for item in data:
+            product_id = item.get('product_id')
+            variant_id = item.get('variant_id')
+            cant_raw = item.get('cantidad_ingresada')
+            nuevo_costo_raw = item.get('nuevo_costo')
+            nuevo_minimo_raw = item.get('nuevo_minimo')
+            nuevo_sugerido_raw = item.get('nuevo_sugerido')
+
+            cant = limpiar_numero_int(cant_raw, default=0)
+            if cant <= 0:
+                continue
+
+            prod = Product.query.get(product_id)
+            if not prod:
+                continue
+
+            # Si es variante especifica
+            if variant_id:
+                var = ProductVariant.query.get(variant_id)
+                if var and var.product_id == prod.id:
+                    stock_ant = var.cantidad_stock
+                    var.cantidad_stock += cant
+                    if nuevo_costo_raw is not None and str(nuevo_costo_raw).strip() != '':
+                        var.precio_costo = limpiar_numero_float(nuevo_costo_raw, default=var.precio_costo)
+                    if nuevo_minimo_raw is not None and str(nuevo_minimo_raw).strip() != '':
+                        var.precio_minimo = limpiar_numero_float(nuevo_minimo_raw, default=var.precio_minimo)
+                    if nuevo_sugerido_raw is not None and str(nuevo_sugerido_raw).strip() != '':
+                        var.precio_sugerido = limpiar_numero_float(nuevo_sugerido_raw, default=var.precio_sugerido)
+
+                    db.session.add(StockAdjustment(
+                        product_id=prod.id,
+                        admin_id=current_user.id,
+                        tipo_movimiento=f'Ingreso Mercancia (+{cant} uds - {var.nombre_variante})',
+                        stock_anterior=stock_ant,
+                        stock_nuevo=var.cantidad_stock
+                    ))
+                    procesados += 1
+                    total_unidades += cant
+                    items_actualizados.append({
+                        'nombre': f"{prod.nombre} ({var.nombre_variante})",
+                        'sku': prod.sku,
+                        'tipo': prod.tipo_inventario,
+                        'stock_anterior': stock_ant,
+                        'cant_sumada': cant,
+                        'stock_final': var.cantidad_stock
+                    })
+            else:
+                # Producto base
+                stock_ant = prod.cantidad_stock
+                prod.cantidad_stock += cant
+                if nuevo_costo_raw is not None and str(nuevo_costo_raw).strip() != '':
+                    prod.precio_costo = limpiar_numero_float(nuevo_costo_raw, default=prod.precio_costo)
+                if nuevo_minimo_raw is not None and str(nuevo_minimo_raw).strip() != '':
+                    prod.precio_minimo = limpiar_numero_float(nuevo_minimo_raw, default=prod.precio_minimo)
+                if nuevo_sugerido_raw is not None and str(nuevo_sugerido_raw).strip() != '':
+                    prod.precio_sugerido = limpiar_numero_float(nuevo_sugerido_raw, default=prod.precio_sugerido)
+
+                db.session.add(StockAdjustment(
+                    product_id=prod.id,
+                    admin_id=current_user.id,
+                    tipo_movimiento=f'Ingreso Mercancia (+{cant} uds)',
+                    stock_anterior=stock_ant,
+                    stock_nuevo=prod.cantidad_stock
+                ))
+                procesados += 1
+                total_unidades += cant
+                items_actualizados.append({
+                    'nombre': prod.nombre,
+                    'sku': prod.sku,
+                    'tipo': prod.tipo_inventario,
+                    'stock_anterior': stock_ant,
+                    'cant_sumada': cant,
+                    'stock_final': prod.cantidad_stock
+                })
+
+        if procesados == 0:
+            return jsonify({'error': 'No se registraron cantidades validas mayores a 0.'}), 400
+
+        db.session.commit()
+        return jsonify({
+            'success': True,
+            'message': f'Se ingresaron exitosamente {total_unidades} unidades distribuidas en {procesados} producto(s).',
+            'procesados': procesados,
+            'total_unidades': total_unidades,
+            'items_actualizados': items_actualizados
+        })
+
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Error interno al procesar el ingreso: {str(e)}'}), 500

@@ -273,6 +273,10 @@ def dashboard():
     sims_disponibles = SimCard.query.filter_by(estado='Disponible').count()
     sims_vendidas_mes = SimCard.query.filter(SimCard.estado == 'Vendida', SimCard.fecha_venta >= inicio_mes, SimCard.fecha_venta < fin_mes).count()
 
+    # MÃ©tricas dedicadas de Juguetes
+    juguetes_referencias = Product.query.filter_by(tipo_inventario='juguetes', activo=True).count()
+    juguetes_unidades = int(db.session.query(func.sum(Product.cantidad_stock)).filter_by(tipo_inventario='juguetes', activo=True).scalar() or 0)
+
     return render_template('admin/dashboard.html',
                            nombre_mes=nombre_mes,
                            mes_seleccionado=mes_seleccionado,
@@ -306,7 +310,9 @@ def dashboard():
                            total_garantias_mes=total_garantias_mes,
                            garantias_pendientes=garantias_pendientes,
                            sims_disponibles=sims_disponibles,
-                           sims_vendidas_mes=sims_vendidas_mes)
+                           sims_vendidas_mes=sims_vendidas_mes,
+                           juguetes_referencias=juguetes_referencias,
+                           juguetes_unidades=juguetes_unidades)
 
 # --- ENDPOINTS MODULO PERDIDAS ---
 @admin_bp.route('/perdidas')

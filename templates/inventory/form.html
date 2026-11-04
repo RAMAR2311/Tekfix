@@ -11,6 +11,7 @@
         <div class="card card-custom p-5">
             <form method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <input type="hidden" name="tipo_inventario" value="{{ request.args.get('tipo', producto.tipo_inventario if producto else 'tienda') }}"/>
                 
                 <div class="row g-4">
                     <div class="col-md-4">

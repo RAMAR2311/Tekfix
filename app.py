@@ -177,5 +177,27 @@ if __name__ == '__main__':
             db.session.add(master_admin)
             db.session.commit()
             print("[INFO] Usuario maestro 'admin@tekfix.com' fue creado exitosamente.")
+# InyecciÃ³n automÃ¡tica de ejemplos de JugueterÃ­a si no existen
+        from models import Product, ProductVariant
+        if Product.query.filter_by(tipo_inventario='juguetes').count() == 0:
+            juguetes_base = [
+                Product(sku='JUG-CAR-001', nombre='Carro a Control Remoto 4x4 Todo Terreno', tipo_inventario='juguetes', cantidad_stock=15, precio_costo=35000, precio_minimo=55000, precio_sugerido=70000, observacion='Juguete a baterÃ­a recargable'),
+                Product(sku='JUG-POP-002', nombre='Consola Pop It ElectrÃ³nica AntiestrÃ©s', tipo_inventario='juguetes', cantidad_stock=24, precio_costo=12000, precio_minimo=22000, precio_sugerido=30000, observacion='Juego sensorial con luz y sonido'),
+                Product(sku='JUG-BLOQ-003', nombre='Set Bloques MagnÃ©ticos de ConstrucciÃ³n (64 Pcs)', tipo_inventario='juguetes', cantidad_stock=10, precio_costo=45000, precio_minimo=75000, precio_sugerido=95000, observacion='Juego didÃ¡ctico'),
+                Product(sku='JUG-DRON-004', nombre='Mini Dron Volador Sensor Infrarrojo', tipo_inventario='juguetes', cantidad_stock=8, precio_costo=28000, precio_minimo=45000, precio_sugerido=60000, observacion='FÃ¡cil de maniobrar en interiores')
+            ]
+            for j in juguetes_base:
+                db.session.add(j)
+
+            # Peluche con variantes
+            peluche = Product(sku='JUG-PEL-005', nombre='Peluche Stitch con Sonido 30cm', tipo_inventario='juguetes', cantidad_stock=0, precio_costo=20000, precio_minimo=35000, precio_sugerido=45000, observacion='Peluche animado')
+            db.session.add(peluche)
+            db.session.flush()
+
+            db.session.add(ProductVariant(product_id=peluche.id, nombre_variante='Azul ClÃ¡sico', cantidad_stock=12, precio_sugerido=45000))
+            db.session.add(ProductVariant(product_id=peluche.id, nombre_variante='Rosa Angel', cantidad_stock=10, precio_sugerido=45000))
+
+            db.session.commit()
+            print("[INFO] Productos de prueba de jugueterÃ­a inyectados con Ã©xito.")
             
     app.run(debug=True)

@@ -17,7 +17,8 @@
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
     
     <!-- Favicon & PWA Web App Manifest -->
-    <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='img/Tekfix.jpg') }}">
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='img/icon-192.png') }}">
     <link rel="manifest" href="/manifest.json">
     
     <!-- Bootstrap 5 CDN -->
@@ -690,14 +691,10 @@
             <div style="width: 40px;"></div>
             {% endif %}
 
-            <!-- Brand Logo (Centro) -->
+            <!-- Brand Logo (Centro) Oficial con Logo y Tipografía Original -->
             <div class="navbar-brand d-flex align-items-center m-0 position-absolute start-50 translate-middle-x">
-                <a class="d-flex align-items-center gap-2 m-0 text-decoration-none" href="{{ url_for('index') }}">
-                    <img src="{{ url_for('static', filename='img/Tekfix.jpg') }}" alt="Tekfix" style="height: 38px; width: 38px; object-fit: cover; border-radius: 8px; border: 1px solid var(--tekfix-border);">
-                    <div class="d-flex flex-column text-start">
-                        <span class="brand-display fw-bold" style="font-size: 1.35rem; color: var(--tekfix-text-main); line-height: 1;">TEKFIX</span>
-                        <span style="font-family: var(--font-subtitle); font-size: 0.58rem; letter-spacing: 0.18em; color: var(--tekfix-primary); font-weight: 700;">ACCESORIOS & TECNOLOGÍA</span>
-                    </div>
+                <a class="d-flex align-items-center m-0 text-decoration-none py-1" href="{{ url_for('index') }}" title="Tekfix">
+                    <img src="{{ url_for('static', filename='img/tekfix_banner.png') }}" alt="Tekfix - Accesorios & Tecnología" style="height: 64px; max-height: 68px; width: auto; max-width: 260px; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.22)); border-radius: 8px; transition: transform 0.2s;" class="hover-scale-sm">
                 </a>
             </div>
 
@@ -827,7 +824,13 @@
                                 <li>
                                     <a class="sidebar-submenu-link" href="/inventory">
                                         <i class="fa-solid fa-boxes-stacked me-2 text-tekfix-primary" style="font-size: 0.8rem;"></i>
-                                        <span>Inventario General</span>
+                                        <span>Inventario Accesorios</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="sidebar-submenu-link" href="/inventory?tipo=juguetes">
+                                        <i class="fa-solid fa-gamepad me-2 text-warning" style="font-size: 0.8rem;"></i>
+                                        <span>Inventario Juguetes</span>
                                     </a>
                                 </li>
                                 <li>
@@ -844,6 +847,15 @@
                                 </li>
                             </ul>
                         </div>
+                    </li>
+
+                    <li>
+                        <a class="sidebar-menu-link" href="/inventory/ingreso-mercancia">
+                            <div class="sidebar-link-content">
+                                <i class="fa-solid fa-truck-ramp-box sidebar-menu-icon" style="color: #10B981;"></i>
+                                <span>Entrada de Mercancia</span>
+                            </div>
+                        </a>
                     </li>
 
                     <!-- 3. Caja Registradora -->
