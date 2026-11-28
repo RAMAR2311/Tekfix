@@ -115,6 +115,79 @@ def nuevo():
 
     return render_template('sims/form.html')
 
+@sims_bp.route('/registrar-multiple', methods=['POST'])
+@login_required
+def registrar_multiple():
+    operador = request.form.get('operador_multi', '').strip()
+    precio_costo = float(request.form.get('precio_costo_multi', 0.0) or 0.0)
+    precio_venta = float(request.form.get('precio_venta_multi', 0.0) or 0.0)
+    observacion_comun = request.form.get('observacion_multi', '').strip()
+
+    numeros = request.form.getlist('numeros[]')
+    iccids = request.form.getlist('iccids[]')
+
+    if not operador:
+        flash('Error: Debes seleccionar un operador móvil.', 'danger')
+        return redirect(url_for('sims_bp.nuevo'))
+
+    creados = 0
+    duplicados = 0
+    omitidos = 0
+
+    for num, icc in zip(numeros, iccids):
+        num = (num or '').strip()
+        icc = (icc or '').strip()
+
+        # Si ambos están vacíos, omitir fila
+        if not num and not icc:
+            omitidos += 1
+            continue
+
+        # Si tiene número pero no serial, o serial sin número
+        if num and not icc:
+            icc = "GEN-" + num + datetime.now().strftime("%f")[:4]
+        elif icc and not num:
+            num = "3000000000"
+
+        # Validar si ya existe el ICCID
+        if SimCard.query.filter_by(iccid=icc).first():
+            duplicados += 1
+            continue
+
+        try:
+            nueva_sim = SimCard(
+                numero_telefono=num,
+                iccid=icc,
+                operador=operador,
+                precio_costo=precio_costo,
+                precio_venta=precio_venta,
+                estado='Disponible',
+                observacion=observacion_comun
+            )
+            db.session.add(nueva_sim)
+            creados += 1
+        except Exception:
+            continue
+
+    if creados > 0:
+        try:
+            db.session.commit()
+            msg = f'¡Éxito! Se registraron {creados} tarjeta(s) SIM correctamente al inventario.'
+            if duplicados > 0:
+                msg += f' ({duplicados} omitidas por serial ICCID ya existente).'
+            flash(msg, 'success')
+            return redirect(url_for('sims_bp.index'))
+        except Exception:
+            db.session.rollback()
+            flash('Error al guardar los chips en la base de datos.', 'danger')
+            return redirect(url_for('sims_bp.nuevo'))
+    else:
+        if duplicados > 0:
+            flash(f'No se registró ninguna SIM: {duplicados} ya existían en el sistema.', 'warning')
+        else:
+            flash('No se ingresaron números ni seriales válidos en la tabla.', 'warning')
+        return redirect(url_for('sims_bp.nuevo'))
+
 @sims_bp.route('/registrar-lote', methods=['POST'])
 @login_required
 def registrar_lote():

@@ -13,19 +13,136 @@
         <!-- Pestañas de Navegación (Tabs) -->
         <ul class="nav nav-pills mb-4 gap-2 justify-content-center" id="pills-tab" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active rounded-pill px-4 fw-bold shadow-sm" id="pills-individual-tab" data-bs-toggle="pill" data-bs-target="#pills-individual" type="button" role="tab" aria-controls="pills-individual" aria-selected="true">
-                    <i class="fa-solid fa-sim-card me-1"></i> Registro Uno a Uno
+                <button class="nav-link active rounded-pill px-4 fw-bold shadow-sm" id="pills-multiple-tab" data-bs-toggle="pill" data-bs-target="#pills-multiple" type="button" role="tab" aria-controls="pills-multiple" aria-selected="true">
+                    <i class="fa-solid fa-list-check me-1"></i> Ingreso Rápido Múltiple (Recomendado)
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill px-4 fw-bold shadow-sm" id="pills-individual-tab" data-bs-toggle="pill" data-bs-target="#pills-individual" type="button" role="tab" aria-controls="pills-individual" aria-selected="false">
+                    <i class="fa-solid fa-sim-card me-1"></i> Ficha Individual
                 </button>
             </li>
             <li class="nav-item" role="presentation">
                 <button class="nav-link rounded-pill px-4 fw-bold shadow-sm" id="pills-lote-tab" data-bs-toggle="pill" data-bs-target="#pills-lote" type="button" role="tab" aria-controls="pills-lote" aria-selected="false">
-                    <i class="fa-solid fa-boxes-stacked me-1"></i> Registro Masivo (Lotes)
+                    <i class="fa-solid fa-file-excel me-1"></i> Archivo Excel
                 </button>
             </li>
         </ul>
 
         <!-- Contenido de las Pestañas -->
         <div class="tab-content" id="pills-tabContent">
+
+            <!-- ====== FORMULARIO REGISTRO RÁPIDO MÚLTIPLE ====== -->
+            <div class="tab-pane fade show active" id="pills-multiple" role="tabpanel" aria-labelledby="pills-multiple-tab">
+                <div class="card card-custom border-0 shadow-lg p-4 bg-tekfix-card">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 border-bottom pb-3">
+                        <div>
+                            <h5 class="fw-bold text-tekfix-main mb-1">
+                                <i class="fa-solid fa-bolt text-tekfix-primary me-2"></i>Ingreso Rápido de Múltiples SIMs
+                            </h5>
+                            <small class="text-secondary">Define operador y costos una sola vez, luego añade o escanea todos los números.</small>
+                        </div>
+                        <span class="badge rounded-pill px-3 py-2 fw-bold text-dark shadow-sm" style="background: rgba(221, 184, 86, 0.18); border: 1px solid rgba(221, 184, 86, 0.4);">
+                            <span id="badge_total_sims">1</span> chip(s) en lista
+                        </span>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('sims_bp.registrar_multiple') }}" id="formMultipleSims">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <!-- Datos Generales Comunes -->
+                        <div class="row g-3 p-3 rounded-4 mb-4" style="background: rgba(221, 184, 86, 0.05); border: 1.5px solid rgba(221, 184, 86, 0.3);">
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold text-tekfix-main small">Operador Móvil <span class="text-danger">*</span></label>
+                                <select name="operador_multi" class="form-select" required>
+                                    <option value="" disabled selected>-- Selecciona un operador --</option>
+                                    <option value="Claro">Claro</option>
+                                    <option value="Claro 20 Días">Claro 20 Días</option>
+                                    <option value="Claro 30 Días">Claro 30 Días</option>
+                                    <option value="Tigo">Tigo</option>
+                                    <option value="Wom">Wom</option>
+                                    <option value="Movistar">Movistar</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold text-tekfix-main small">Precio Costo (Adquisición)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white text-secondary">$</span>
+                                    <input type="number" step="1" name="precio_costo_multi" class="form-control" placeholder="0" value="0">
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold text-tekfix-main small" style="color: var(--tekfix-primary);">Precio Venta Sugerido</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white text-tekfix-primary fw-bold">$</span>
+                                    <input type="number" step="1" name="precio_venta_multi" class="form-control fw-bold text-tekfix-primary" placeholder="0" value="0">
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-bold text-tekfix-main small">Observaciones del lote (Opcional)</label>
+                                <input type="text" name="observacion_multi" class="form-control" placeholder="Ej: Recarga inicial $5.000, vigencia 30 días">
+                            </div>
+                        </div>
+
+                        <!-- Tabla de Líneas y Seriales -->
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold text-tekfix-main small text-uppercase" style="letter-spacing: 0.05em;">
+                                <i class="fa-solid fa-barcode text-tekfix-primary me-1"></i>Lista de Chips a Ingresar
+                            </span>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" onclick="agregarFilasRapidas(5)">
+                                    <i class="fa-solid fa-plus me-1"></i>+5 Filas
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" onclick="agregarFilaSim()">
+                                    <i class="fa-solid fa-plus me-1"></i>+1 Fila
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive border rounded-3 mb-3 bg-white">
+                            <table class="table table-hover table-striped align-middle mb-0" id="tablaSimsMultiples">
+                                <thead class="table-light text-secondary" style="font-size: 0.78rem;">
+                                    <tr>
+                                        <th style="width: 45px;" class="text-center">#</th>
+                                        <th style="min-width: 180px;">Número de Celular / Línea</th>
+                                        <th style="min-width: 240px;">ICCID / Serial de Chip (Lector o manual)</th>
+                                        <th style="width: 50px;" class="text-center">Quitar</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodySimsMultiples">
+                                    <tr>
+                                        <td class="text-center fw-bold text-secondary num-fila">1</td>
+                                        <td>
+                                            <input type="text" name="numeros[]" class="form-control form-control-sm input-num-sim" placeholder="Ej: 3101234567" autocomplete="off" onkeydown="manejarEnterSim(event, this, 'iccid')">
+                                        </td>
+                                        <td>
+                                            <input type="text" name="iccids[]" class="form-control form-control-sm font-monospace input-icc-sim" placeholder="Ej: 8957101234567890123" autocomplete="off" onkeydown="manejarEnterSim(event, this, 'siguiente')">
+                                        </td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-sm text-danger border-0 p-1" onclick="quitarFilaSim(this)" title="Eliminar fila">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-2 border-top">
+                            <small class="text-secondary" style="font-size: 0.78rem;">
+                                <i class="fa-solid fa-keyboard me-1 text-tekfix-primary"></i>
+                                <strong>Tip:</strong> Puedes presionar <strong>Enter</strong> o pasar el lector de código de barras para avanzar automáticamente a la siguiente fila.
+                            </small>
+                            <button type="submit" class="btn btn-tekfix rounded-pill px-4 fw-bold py-2 shadow">
+                                <i class="fa-solid fa-circle-check me-1"></i> Guardar Todas las SIMs
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
             
             <!-- ====== FORMULARIO REGISTRO INDIVIDUAL ====== -->
             <div class="tab-pane fade show active" id="pills-individual" role="tabpanel" aria-labelledby="pills-individual-tab">
@@ -185,4 +302,89 @@
     border: 1px solid rgba(40, 167, 69, 0.2);
 }
 </style>
+
+<script>
+function actualizarContadorSims() {
+    const tbody = document.getElementById("tbodySimsMultiples");
+    if (!tbody) return;
+    const filas = tbody.querySelectorAll("tr");
+    const badge = document.getElementById("badge_total_sims");
+    if (badge) badge.textContent = filas.length;
+
+    filas.forEach((fila, idx) => {
+        const numCell = fila.querySelector(".num-fila");
+        if (numCell) numCell.textContent = (idx + 1);
+    });
+}
+
+function agregarFilaSim(enfocar = true) {
+    const tbody = document.getElementById("tbodySimsMultiples");
+    if (!tbody) return;
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+        <td class="text-center fw-bold text-secondary num-fila"></td>
+        <td>
+            <input type="text" name="numeros[]" class="form-control form-control-sm input-num-sim" placeholder="Ej: 3101234567" autocomplete="off" onkeydown="manejarEnterSim(event, this, 'iccid')">
+        </td>
+        <td>
+            <input type="text" name="iccids[]" class="form-control form-control-sm font-monospace input-icc-sim" placeholder="Ej: 8957101234567890123" autocomplete="off" onkeydown="manejarEnterSim(event, this, 'siguiente')">
+        </td>
+        <td class="text-center">
+            <button type="button" class="btn btn-sm text-danger border-0 p-1" onclick="quitarFilaSim(this)" title="Eliminar fila">
+                <i class="fa-solid fa-trash-can"></i>
+            </button>
+        </td>
+    `;
+    tbody.appendChild(tr);
+    actualizarContadorSims();
+
+    if (enfocar) {
+        const inputNum = tr.querySelector(".input-num-sim");
+        if (inputNum) inputNum.focus();
+    }
+    return tr;
+}
+
+function agregarFilasRapidas(cantidad) {
+    for (let i = 0; i < cantidad; i++) {
+        agregarFilaSim(false);
+    }
+}
+
+function quitarFilaSim(btn) {
+    const tbody = document.getElementById("tbodySimsMultiples");
+    if (!tbody) return;
+    const fila = btn.closest("tr");
+    if (tbody.querySelectorAll("tr").length > 1) {
+        fila.remove();
+        actualizarContadorSims();
+    } else {
+        // Si es la única, solo limpiar los inputs
+        fila.querySelectorAll("input").forEach(inp => inp.value = "");
+    }
+}
+
+function manejarEnterSim(e, input, destino) {
+    if (e.key === "Enter") {
+        e.preventDefault();
+        const tr = input.closest("tr");
+        if (!tr) return;
+
+        if (destino === 'iccid') {
+            const inputIcc = tr.querySelector(".input-icc-sim");
+            if (inputIcc) inputIcc.focus();
+        } else if (destino === 'siguiente') {
+            const nextTr = tr.nextElementSibling;
+            if (nextTr) {
+                const nextNum = nextTr.querySelector(".input-num-sim");
+                if (nextNum) nextNum.focus();
+            } else {
+                // Crear nueva fila automáticamente
+                const nuevoTr = agregarFilaSim(true);
+            }
+        }
+    }
+}
+</script>
 {% endblock %}
