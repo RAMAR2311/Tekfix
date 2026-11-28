@@ -658,14 +658,26 @@
                             </span>
                         </div>
 
-                        {% set ef_sys = (arqueo_existente.total_efectivo_sistema if arqueo_existente else total_efectivo)|float %}
+                        {% set ef_ventas = (arqueo_existente.total_efectivo_sistema if arqueo_existente else total_efectivo)|float %}
+                        {% set sobrante_val = (arqueo_existente.diferencia|float if arqueo_existente and arqueo_existente.diferencia > 0 else 0.0) %}
+                        {% set ef_sys = ef_ventas + sobrante_val %}
                         {% set dig_sys = (arqueo_existente.total_transferencia_sistema if arqueo_existente else total_transferencia)|float %}
                         {% set gas_sys = (arqueo_existente.gastos_del_dia if arqueo_existente else gastos_automaticos)|float %}
                         {% set neto_sys = (ef_sys|float + dig_sys|float) - gas_sys|float %}
 
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="text-secondary" style="font-size: 0.85rem;">Efectivo Sistema:</span>
-                            <span class="fw-bold text-success" style="font-size: 0.95rem;">${{ ef_sys|cop }}</span>
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-secondary" style="font-size: 0.85rem;">Efectivo Sistema:</span>
+                                <span class="fw-bold text-success" id="label_efectivo_sistema_total" style="font-size: 0.95rem;">${{ ef_sys|cop }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center ps-2 pt-1" style="font-size: 0.75rem; color: #64748B;">
+                                <span>• Por Ventas:</span>
+                                <span>${{ ef_ventas|cop }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center ps-2" id="fila_desglose_sobrante" style="font-size: 0.75rem; color: #9A7B1C; {% if not sobrante_val %}display: none;{% endif %}">
+                                <span>• Por Sobrante:</span>
+                                <span class="fw-bold" id="label_sobrante_desglose">+${{ sobrante_val|cop }}</span>
+                            </div>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="text-secondary" style="font-size: 0.85rem;">Dinero Digital:</span>
@@ -682,7 +694,7 @@
                             <span class="fw-bold text-dark text-uppercase" style="font-size: 0.82rem; letter-spacing: 0.04em;">
                                 TOTAL RECAUDADO NETO:
                             </span>
-                            <span class="fw-bolder fs-5" style="color: var(--tekfix-primary);">
+                            <span class="fw-bolder fs-5" id="label_total_recaudado_neto" style="color: var(--tekfix-primary);">
                                 ${{ neto_sys|cop }}
                             </span>
                         </div>
@@ -846,6 +858,8 @@
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const totalEfectivo = parseInt("{{ total_efectivo|int if total_efectivo else 0 }}", 10) || 0;
+    const totalDigital  = parseInt("{{ total_transferencia|int if total_transferencia else 0 }}", 10) || 0;
+    const totalGastos   = parseInt("{{ gastos_automaticos|int if gastos_automaticos else 0 }}", 10) || 0;
 
     const inputBase   = document.getElementById("base_inicial");
     const inputGastos = document.getElementById("gastos_del_dia");
@@ -855,6 +869,12 @@ document.addEventListener("DOMContentLoaded", function () {
     const labelCuadre = document.getElementById("label_estado_cuadre");
     const valCuadre   = document.getElementById("val_estado_cuadre");
     const obsDif      = document.getElementById("observacion_diferencia");
+
+    // Elementos de desglose y suma en el Reporte del Sistema
+    const labelEfTotal     = document.getElementById("label_efectivo_sistema_total");
+    const filaDesgloseSobr = document.getElementById("fila_desglose_sobrante");
+    const labelSobrDesg    = document.getElementById("label_sobrante_desglose");
+    const labelNetoTotal   = document.getElementById("label_total_recaudado_neto");
 
     const fmt = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
@@ -872,6 +892,31 @@ document.addEventListener("DOMContentLoaded", function () {
         const esp    = calcEsperado();
         const fisico = parseFloat(inputFisico.value) || 0;
         const dif    = fisico - esp;
+
+        // Actualizar tarjeta superior REPORTE DEL SISTEMA si hay sobrante
+        let sobranteActual = 0;
+        if (fisico > 0 && dif > 0) {
+            sobranteActual = dif;
+        }
+
+        if (labelEfTotal) {
+            const efTotalCalculado = totalEfectivo + sobranteActual;
+            labelEfTotal.textContent = "$" + fmt(efTotalCalculado);
+        }
+
+        if (filaDesgloseSobr && labelSobrDesg) {
+            if (sobranteActual > 0) {
+                filaDesgloseSobr.style.display = "flex";
+                labelSobrDesg.textContent = "+$" + fmt(sobranteActual);
+            } else {
+                filaDesgloseSobr.style.display = "none";
+            }
+        }
+
+        if (labelNetoTotal) {
+            const netoCalculado = (totalEfectivo + sobranteActual + totalDigital) - totalGastos;
+            labelNetoTotal.textContent = "$" + fmt(netoCalculado);
+        }
 
         if (fisico === 0 && esp !== 0) {
             boxCuadre.style.background = "rgba(221, 184, 86, 0.05)";
